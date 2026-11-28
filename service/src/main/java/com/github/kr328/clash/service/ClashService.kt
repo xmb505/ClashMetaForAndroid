@@ -5,6 +5,7 @@ import android.os.Binder
 import android.os.IBinder
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.service.clash.clashRuntime
+import com.github.kr328.clash.service.clash.clashSession
 import com.github.kr328.clash.service.clash.module.*
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.cancelAndJoinBlocking
@@ -25,35 +26,78 @@ class ClashService : BaseService() {
         val store = ServiceStore(self)
 
         val close = install(CloseModule(self))
-        val config = install(ConfigurationModule(self))
-        val network = install(NetworkObserveModule(self))
+        val ssid = install(SsidWatchModule(self))
 
-        if (store.dynamicNotification)
-            install(DynamicNotificationModule(self))
-        else
-            install(StaticNotificationModule(self))
-
-        install(AppListCacheModule(self))
-        install(TimeZoneModule(self))
-        install(SuspendModule(self))
+        var pausedSsid = ssid.initialMatchedSsid()
 
         try {
             while (isActive) {
-                val quit = select<Boolean> {
-                    close.onEvent {
-                        true
-                    }
-                    config.onEvent {
-                        reason = it.message
+                val target = pausedSsid
+                if (target != null) {
+                    StaticNotificationModule.notifyPausedNotification(self, target)
 
-                        true
+                    val quit = select<Boolean> {
+                        close.onEvent { true }
+                        ssid.onEvent {
+                            pausedSsid = (it as? SsidWatchModule.State.Matched)?.ssid
+                            false
+                        }
                     }
-                    network.onEvent {
-                        false
+
+                    if (quit) break
+                } else {
+                    StaticNotificationModule.notifyLoadingNotification(self)
+
+                    val nextPausedSsid = clashSession {
+                        val config = install(ConfigurationModule(self))
+                        val network = install(NetworkObserveModule(self))
+
+                        if (store.dynamicNotification)
+                            install(DynamicNotificationModule(self))
+                        else
+                            install(StaticNotificationModule(self))
+
+                        install(AppListCacheModule(self))
+                        install(TimeZoneModule(self))
+                        install(SuspendModule(self))
+
+                        var pauseTarget: String? = null
+
+                        while (isActive) {
+                            val stop = select<Boolean> {
+                                close.onEvent {
+                                    true
+                                }
+                                config.onEvent {
+                                    reason = it.message
+
+                                    true
+                                }
+                                network.onEvent {
+                                    false
+                                }
+                                ssid.onEvent {
+                                    if (it is SsidWatchModule.State.Matched) {
+                                        pauseTarget = it.ssid
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                            }
+
+                            if (stop) break
+                        }
+
+                        pauseTarget
+                    }
+
+                    if (nextPausedSsid != null) {
+                        pausedSsid = nextPausedSsid
+                    } else {
+                        break
                     }
                 }
-
-                if (quit) break
             }
         } catch (e: Exception) {
             Log.e("Create clash runtime: ${e.message}", e)

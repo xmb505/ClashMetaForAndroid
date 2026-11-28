@@ -3,6 +3,7 @@ package com.github.kr328.clash.design
 import android.content.Context
 import android.os.Build
 import android.view.View
+import com.github.kr328.clash.common.util.WifiSsid
 import com.github.kr328.clash.design.databinding.DesignSettingsCommonBinding
 import com.github.kr328.clash.design.preference.*
 import com.github.kr328.clash.design.store.UiStore
@@ -22,7 +23,8 @@ class NetworkSettingsDesign(
     running: Boolean,
 ) : Design<NetworkSettingsDesign.Request>(context) {
     enum class Request {
-        StartAccessControlList
+        StartAccessControlList,
+        WifiAutoSwitchEnabled,
     }
 
     private val binding = DesignSettingsCommonBinding
@@ -132,12 +134,39 @@ class NetworkSettingsDesign(
                 }
             }
 
+            category(R.string.wifi_auto_stop)
+
+            val ssidSwitch = switch(
+                value = srvStore::ssidAutoStopEnabled,
+                title = R.string.wifi_auto_stop_enabled,
+                summary = R.string.wifi_auto_stop_enabled_summary,
+            ) {
+                listener = OnChangedListener {
+                    if (srvStore.ssidAutoStopEnabled) {
+                        requests.trySend(Request.WifiAutoSwitchEnabled)
+                    }
+                }
+            }
+
+            val ssidList = editableTextList(
+                value = srvStore::ssidAutoStopList,
+                adapter = TextAdapter.String,
+                title = R.string.wifi_auto_stop_list,
+                placeholder = R.string.wifi_auto_stop_list_empty,
+                fillText = R.string.wifi_auto_stop_fill_current,
+                fillError = R.string.wifi_auto_stop_fill_failed,
+                fill = { WifiSsid.current(context) },
+            )
+
             if (running) {
                 vpn.enabled = false
 
                 vpnDependencies.forEach {
                     it.enabled = false
                 }
+
+                ssidSwitch.enabled = false
+                ssidList.enabled = false
             } else {
                 vpn.listener?.onChanged()
             }

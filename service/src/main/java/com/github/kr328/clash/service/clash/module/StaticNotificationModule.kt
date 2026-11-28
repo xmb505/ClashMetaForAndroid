@@ -77,5 +77,30 @@ class StaticNotificationModule(service: Service) : Module<Unit>(service) {
 
             service.startForegroundCompat(R.id.nf_clash_status, notification)
         }
+
+        fun notifyPausedNotification(service: Service, ssid: String) {
+            val notification =
+                NotificationCompat.Builder(service, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_logo_service)
+                    .setOngoing(true)
+                    .setColor(service.getColorCompat(R.color.color_clash))
+                    .setOnlyAlertOnce(true)
+                    .setShowWhen(false)
+                    .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+                    .setContentIntent(
+                        PendingIntent.getActivity(
+                            service,
+                            R.id.nf_clash_status,
+                            Intent().setComponent(Components.MAIN_ACTIVITY)
+                                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                            pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
+                        )
+                    )
+                    .setContentTitle(service.getString(R.string.wifi_auto_paused_title, ssid))
+                    .setContentText(service.getText(R.string.wifi_auto_paused_summary))
+                    .build()
+
+            service.startForegroundCompat(R.id.nf_clash_status, notification)
+        }
     }
 }

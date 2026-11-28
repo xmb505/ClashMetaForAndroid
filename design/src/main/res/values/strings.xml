@@ -133,6 +133,18 @@
     <string name="routing_via_vpn_service">Auto routing all system traffic via VpnService</string>
 
     <string name="vpn_service_options">VpnService Options</string>
+
+    <string name="wifi_auto_stop">Wi-Fi Auto Switch</string>
+    <string name="wifi_auto_stop_enabled">Auto pause on trusted Wi-Fi</string>
+    <string name="wifi_auto_stop_enabled_summary">Pause proxy on listed Wi-Fi and auto-resume when leaving</string>
+    <string name="wifi_auto_stop_list">Trusted Wi-Fi networks (SSID)</string>
+    <string name="wifi_auto_stop_list_empty">Not configured</string>
+    <string name="wifi_auto_stop_permission_required">Location permission is required to read the Wi-Fi name</string>
+    <string name="wifi_auto_stop_location_disabled">Enable system location to read the Wi-Fi name</string>
+    <string name="wifi_auto_stop_background_permission">Allow background location ("Allow all the time") for auto-switching with screen off</string>
+    <string name="grant">Grant</string>
+    <string name="wifi_auto_stop_fill_current">Insert current Wi-Fi</string>
+    <string name="wifi_auto_stop_fill_failed">Unable to read the current Wi-Fi name; check location permission and system location</string>
     <string name="bypass_private_network">Bypass Private Network</string>
     <string name="bypass_private_network_summary">Bypass private network addresses</string>
     <string name="dns_hijacking">DNS Hijacking</string>

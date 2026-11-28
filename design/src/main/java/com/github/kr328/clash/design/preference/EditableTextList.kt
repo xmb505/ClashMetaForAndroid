@@ -21,6 +21,9 @@ fun <T> PreferenceScreen.editableTextList(
     @StringRes title: Int,
     @DrawableRes icon: Int? = null,
     @StringRes placeholder: Int? = null,
+    @StringRes fillText: Int? = null,
+    @StringRes fillError: Int? = null,
+    fill: (() -> String?)? = null,
     configure: EditableTextListPreference<T>.() -> Unit = {},
 ): EditableTextListPreference<T> {
     val impl =
@@ -63,7 +66,10 @@ fun <T> PreferenceScreen.editableTextList(
                     impl.list,
                     context,
                     adapter,
-                    impl.title
+                    impl.title,
+                    fillText?.let { context.getString(it) },
+                    fillError?.let { context.getString(it) },
+                    fill
                 )
 
                 withContext(Dispatchers.IO) {
@@ -83,6 +89,9 @@ private suspend fun <T> requestEditTextList(
     context: Context,
     adapter: TextAdapter<T>,
     title: CharSequence,
+    fillText: CharSequence?,
+    fillError: CharSequence?,
+    fill: (() -> String?)?,
 ): List<T>? {
     val recyclerAdapter = EditableTextListAdapter(
         context,
@@ -94,7 +103,10 @@ private suspend fun <T> requestEditTextList(
         val text = context.requestModelTextInput(
             initial = "",
             title = title,
-            hint = title
+            hint = title,
+            fillText = fillText,
+            fillError = fillError,
+            fill = fill
         )
 
         if (text.isNotBlank()) {

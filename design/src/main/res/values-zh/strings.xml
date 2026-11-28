@@ -78,6 +78,17 @@
     <string name="update">更新</string>
     <string name="url">URL</string>
     <string name="vpn_service_options">VpnService 选项</string>
+    <string name="wifi_auto_stop">Wi-Fi 自动启停</string>
+    <string name="wifi_auto_stop_enabled">指定 Wi-Fi 下自动暂停代理</string>
+    <string name="wifi_auto_stop_enabled_summary">连上列表中的 Wi-Fi 自动暂停，离开后自动恢复</string>
+    <string name="wifi_auto_stop_list">信任的 Wi-Fi 列表（SSID）</string>
+    <string name="wifi_auto_stop_list_empty">尚未添加</string>
+    <string name="wifi_auto_stop_permission_required">读取 Wi-Fi 名称需要授予定位权限</string>
+    <string name="wifi_auto_stop_location_disabled">请开启系统定位服务，否则无法读取 Wi-Fi 名称</string>
+    <string name="wifi_auto_stop_background_permission">建议授予「始终允许」定位权限，以便息屏/后台时自动切换</string>
+    <string name="grant">去授权</string>
+    <string name="wifi_auto_stop_fill_current">填入当前 Wi-Fi</string>
+    <string name="wifi_auto_stop_fill_failed">无法读取当前 Wi-Fi 名称，请检查定位权限与系统定位服务</string>
     <string name="options_unavailable">选项在 Clash 运行时不可用</string>
     <string name="search">查找</string>
     <string name="age_secret_key">Age 私钥</string>

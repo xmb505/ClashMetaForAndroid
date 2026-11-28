@@ -1,6 +1,13 @@
-## Clash Meta for Android
+## CMFA WiFi
 
-A Graphical user interface of [Clash.Meta](https://github.com/MetaCubeX/Clash.Meta) for Android
+A personal fork of [Clash Meta for Android](https://github.com/MetaCubeX/ClashMetaForAndroid) with built-in **Wi-Fi Auto Switch**: automatically pauses the proxy (closing TUN and idling mihomo) when connected to trusted/transparent-proxy Wi-Fi networks, and automatically resumes the proxy when leaving them.
+
+### Wi-Fi Auto Switch
+
+- Go to **Settings → Network → Wi-Fi Auto Switch**
+- Enable **Auto pause on trusted Wi-Fi** and add your trusted Wi-Fi SSID(s) (or tap **Insert current Wi-Fi**)
+- Grant location permission (and **Allow all the time** on Android 10+ for background/screen-off switching)
+- When connected to a listed Wi-Fi, VPN & Clash core pause automatically with a silent status notification; leaving the Wi-Fi resumes the proxy automatically. Manually stopping Clash exits completely and will not auto-resume.
 
 ### Feature
 

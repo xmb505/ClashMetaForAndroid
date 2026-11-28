@@ -10,6 +10,7 @@ import com.github.kr328.clash.common.compat.pendingIntentFlags
 import com.github.kr328.clash.common.constants.Components
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.service.clash.clashRuntime
+import com.github.kr328.clash.service.clash.clashSession
 import com.github.kr328.clash.service.clash.module.*
 import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.service.store.ServiceStore
@@ -30,42 +31,91 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         val store = ServiceStore(self)
 
         val close = install(CloseModule(self))
-        val tun = install(TunModule(self))
-        val config = install(ConfigurationModule(self))
-        val network = install(NetworkObserveModule(self))
+        val ssid = install(SsidWatchModule(self))
 
-        if (store.dynamicNotification)
-            install(DynamicNotificationModule(self))
-        else
-            install(StaticNotificationModule(self))
-
-        install(AppListCacheModule(self))
-        install(TimeZoneModule(self))
-        install(SuspendModule(self))
+        var pausedSsid = ssid.initialMatchedSsid()
 
         try {
-            tun.open()
-
             while (isActive) {
-                val quit = select<Boolean> {
-                    close.onEvent {
-                        true
-                    }
-                    config.onEvent {
-                        reason = it.message
+                val target = pausedSsid
+                if (target != null) {
+                    StaticNotificationModule.notifyPausedNotification(self, target)
 
-                        true
+                    val quit = select<Boolean> {
+                        close.onEvent { true }
+                        ssid.onEvent {
+                            pausedSsid = (it as? SsidWatchModule.State.Matched)?.ssid
+                            false
+                        }
                     }
-                    network.onEvent { n ->
-                        if (Build.VERSION.SDK_INT in 22..28) @TargetApi(22) {
-                            setUnderlyingNetworks(n?.let { arrayOf(it) })
+
+                    if (quit) break
+                } else {
+                    StaticNotificationModule.notifyLoadingNotification(self)
+
+                    val nextPausedSsid = clashSession {
+                        val tun = install(TunModule(self))
+                        val config = install(ConfigurationModule(self))
+                        val network = install(NetworkObserveModule(self))
+
+                        if (store.dynamicNotification)
+                            install(DynamicNotificationModule(self))
+                        else
+                            install(StaticNotificationModule(self))
+
+                        install(AppListCacheModule(self))
+                        install(TimeZoneModule(self))
+                        install(SuspendModule(self))
+
+                        var pauseTarget: String? = null
+
+                        try {
+                            tun.open()
+
+                            while (isActive) {
+                                val stop = select<Boolean> {
+                                    close.onEvent {
+                                        true
+                                    }
+                                    config.onEvent {
+                                        reason = it.message
+
+                                        true
+                                    }
+                                    network.onEvent { n ->
+                                        if (Build.VERSION.SDK_INT in 22..28) @TargetApi(22) {
+                                            setUnderlyingNetworks(n?.let { arrayOf(it) })
+                                        }
+
+                                        false
+                                    }
+                                    ssid.onEvent {
+                                        if (it is SsidWatchModule.State.Matched) {
+                                            pauseTarget = it.ssid
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    }
+                                }
+
+                                if (stop) break
+                            }
+                        } finally {
+                            withContext(NonCancellable) {
+                                tun.close()
+                            }
                         }
 
-                        false
+                        pauseTarget
+                    }
+
+                    if (nextPausedSsid != null) {
+                        pausedSsid = nextPausedSsid
+                    } else {
+                        break
                     }
                 }
-
-                if (quit) break
             }
         } catch (e: Exception) {
             Log.e("Create clash runtime: ${e.message}", e)
@@ -73,8 +123,6 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             reason = e.message
         } finally {
             withContext(NonCancellable) {
-                tun.close()
-
                 stopSelf()
             }
         }

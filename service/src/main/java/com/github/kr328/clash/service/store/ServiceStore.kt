@@ -65,4 +65,21 @@ class ServiceStore(context: Context) {
         key = "dynamic_notification",
         defaultValue = true
     )
+
+    var ssidAutoStopEnabled by store.boolean(
+        key = "ssid_auto_stop_enabled",
+        defaultValue = false
+    )
+
+    var ssidAutoStopList: List<String>? by store.typedString<List<String>>(
+        key = "ssid_auto_stop_list",
+        from = { value ->
+            value.lineSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toList()
+                .takeIf { it.isNotEmpty() }
+        },
+        to = { value -> value.orEmpty().joinToString("\n") { it.replace('\n', ' ') } }
+    )
 }

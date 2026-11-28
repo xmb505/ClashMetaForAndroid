@@ -1,6 +1,7 @@
 package com.github.kr328.clash.design.dialog
 
 import android.content.Context
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.doOnTextChanged
 import com.github.kr328.clash.design.R
@@ -16,8 +17,13 @@ suspend fun Context.requestModelTextInput(
     hint: CharSequence? = null,
     error: CharSequence? = null,
     validator: Validator = ValidatorAcceptAll,
+    fillText: CharSequence? = null,
+    fillError: CharSequence? = null,
+    fill: (() -> String?)? = null,
 ): String {
-    return this.requestModelTextInput(initial, title, null, hint, error, validator)!!
+    return this.requestModelTextInput(
+        initial, title, null, hint, error, validator, fillText, fillError, fill
+    )!!
 }
 
 suspend fun Context.requestModelTextInput(
@@ -27,6 +33,9 @@ suspend fun Context.requestModelTextInput(
     hint: CharSequence? = null,
     error: CharSequence? = null,
     validator: Validator = ValidatorAcceptAll,
+    fillText: CharSequence? = null,
+    fillError: CharSequence? = null,
+    fill: (() -> String?)? = null,
 ): String? {
     return suspendCancellableCoroutine {
         val binding = DialogTextFieldBinding
@@ -54,6 +63,8 @@ suspend fun Context.requestModelTextInput(
             builder.setNeutralButton(reset) { _, _ ->
                 it.resume(null)
             }
+        } else if (fillText != null && fill != null) {
+            builder.setNeutralButton(fillText, null)
         }
 
         val dialog = builder.create()
@@ -65,6 +76,21 @@ suspend fun Context.requestModelTextInput(
         dialog.setOnShowListener {
             if (hint != null)
                 binding.textLayout.hint = hint
+
+            if (reset == null && fillText != null && fill != null) {
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                    val value = fill()
+
+                    if (value.isNullOrBlank()) {
+                        if (fillError != null) {
+                            Toast.makeText(this, fillError, Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        binding.textField.setText(value)
+                        binding.textField.setSelection(value.length)
+                    }
+                }
+            }
 
             binding.textField.apply {
                 binding.textLayout.isErrorEnabled = error != null

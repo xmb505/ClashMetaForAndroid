@@ -16,4 +16,6 @@
     <string name="profile_updating">配置更新中</string>
     <string name="profile_service_status">配置文件服务状态</string>
     <string name="profile_process_result">配置文件处理结果</string>
+    <string name="wifi_auto_paused_title">已连接 Wi-Fi「%s」</string>
+    <string name="wifi_auto_paused_summary">代理已自动暂停，离开后自动恢复</string>
 </resources>

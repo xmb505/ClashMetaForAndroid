@@ -18,6 +18,32 @@ interface ClashRuntime {
     fun requestGc()
 }
 
+suspend fun <R> clashSession(block: suspend ClashRuntimeScope.() -> R): R = coroutineScope {
+    val sessionJob = SupervisorJob(coroutineContext.job)
+    val sessionScope = CoroutineScope(coroutineContext + sessionJob)
+
+    try {
+        val scope = object : ClashRuntimeScope {
+            override fun <E, T : Module<E>> install(module: T): T {
+                sessionScope.launch {
+                    module.execute()
+                }
+
+                return module
+            }
+        }
+
+        scope.block()
+    } finally {
+        withContext(NonCancellable) {
+            sessionJob.cancelAndJoin()
+
+            Clash.reset()
+            Clash.clearOverride(Clash.OverrideSlot.Session)
+        }
+    }
+}
+
 fun CoroutineScope.clashRuntime(block: suspend ClashRuntimeScope.() -> Unit): ClashRuntime {
     return object : ClashRuntime {
         override fun launch() {
